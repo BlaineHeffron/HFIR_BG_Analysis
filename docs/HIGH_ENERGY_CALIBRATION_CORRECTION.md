@@ -4,8 +4,9 @@
 
 The preferred local database is now `data/HFIRBG_public_data_v1.2.3/HFIRBG.db`.
 It copies v1.2.2 and replaces the linear (A0, A1) of ten calibration groups
-(392 files) whose database calibration places the 6.8–9.7 MeV lines 2.7–10.7 keV
-high and the 11386.5 keV Ni-59(n,γ) line 5–14 keV high. Counts, live times, start
+(392 files) whose database calibration places the 6.8–9.7 MeV lines 2.7–10.8 keV
+high (group 242: 3.9–4.8 keV low) and the 11386.5 keV Ni-59(n,γ) line 5–14 keV
+high where it is measurable. Counts, live times, start
 times, names, calibration-group IDs and names, file-to-group assignments and every
 other group are unchanged. This is a new calculation, not a paper-exact
 reproduction or a public release. Rebuild (about 2.5 minutes, one process):
@@ -24,13 +25,13 @@ A1·channel (1-based channels, as in `browser.py`). The fit uses only lines at o
 above channel 1,550:
 - Eu-152 1112.08 and 1408.013 keV, Eu-154 1274.43 keV, Co-60 1173.228 and
   1332.492 keV, Ar-41 1293.64 keV, K-40 1460.82 keV and Tl-208 2614.511 keV;
-- Fe-56 7631.18 keV (fitted with 7645.58 keV), Al-27 7724.034 keV, Ni-58
-  8998.63 keV and Cr-53 9718.79 keV, with their single- and double-escape
-  peaks (E − 510.999 and E − 1021.998 keV).
+- Fe-56 7631.18 keV (fitted with 7645.58 keV) and Al-27 7724.034 keV;
+- Ni-58 8998.63 keV and Cr-53 9718.79 keV, with their single- and
+  double-escape peaks (E − 510.999 and E − 1021.998 keV).
 
 The 11386.5 keV FEP, SEP and DEP, which identified the problem, are never fitted.
-Neither are 6809.61 keV, 2223.25 keV, and the 140, 198, 511, 779 and 964 keV lines
-below channel 1,550. They are holdout lines only. A 0.13 keV per-line scatter,
+Neither are 6809.61 keV, 2223.25 keV, and every line below channel 1,550: 140,
+198, 511, 779 and 964 keV, and in group 210 (A1 0.892) also 1112–1332 keV. They are holdout lines only. A 0.13 keV per-line scatter,
 chosen so that the anchor fit has χ²/dof = 1, is added in quadrature to the
 statistical centroid errors.
 
@@ -60,9 +61,9 @@ the four unflagged groups (4, 7, 91, 101), v1.2.3 keeps v1.2.2.
 
 | Lines | Flagged groups, lines | v1.2.2 | v1.2.3 | Unflagged groups, lines | v1.2.2 = v1.2.3 |
 |---|---:|---:|---:|---:|---:|
-| Below channel 1,550 (140–1112 keV, holdout) | 34 | 0.28 | 0.73 | 11 | 0.76 |
+| Below channel 1,550 (140–964 keV; 140–1332 keV in group 210; holdout) | 34 | 0.28 | 0.73 | 11 | 0.76 |
 | Anchors 1.1–2.7 MeV | 55 | 0.27 | 0.09 | 17 | 0.24 |
-| Anchors 7.0–9.7 MeV | 49 | 6.25 | 0.29 | 20 | 0.32 |
+| Anchors 7.6–9.7 MeV | 49 | 6.25 | 0.29 | 20 | 0.32 |
 | 6809.61 keV (holdout) | 5 | 5.00 | 0.19 | 2 | 0.30 |
 | 11386.5 keV FEP (holdout) | 5 | 9.52 | 0.75 | 2 | 0.85 |
 | 11386.5 keV SEP (holdout) | 7 | 9.05 | 0.54 | 2 | 0.83 |

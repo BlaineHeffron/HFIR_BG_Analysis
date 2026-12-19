@@ -171,14 +171,14 @@ def select_and_compare(points):
         for key, quadratic in (('loo_linear', False), ('loo_quadratic', True)):
             fit = solve(rest, quadratic, extra)
             for p in points:
-                if p['line'] == line:
+                if p['line'] == line and p['role'] == 'anchor':
                     p[key] = predict(fit, p)
 
     def label(p):
         if p['channel'] < CH_MIN:
             return 'holdout below channel 1550'
         if p['role'] == 'anchor':
-            return 'anchors 1.1-2.7 MeV' if p['energy_keV'] < 3000 else 'anchors 6.98-9.72 MeV'
+            return 'anchors 1.1-2.7 MeV' if p['energy_keV'] < 3000 else 'anchors 7.63-9.72 MeV'
         return p['line']
     comparison = {}
     for cls in sorted({label(p) for p in points}):
