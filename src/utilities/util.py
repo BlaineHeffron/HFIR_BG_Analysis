@@ -1004,7 +1004,12 @@ def calibrate_spectra(data, expected_peaks, db, plot_dir=None, user_verify=False
 
 
 def calibrate_nearby_runs(data, expected_peaks, db, plot_dir=None, user_verify=False, tolerate_fails=False,
-                          plot_fit=False, dt=604800):
+                          plot_fit=False, dt=604800, max_sig_err=1.0):
+    """
+    Calibrate each spectrum and offer its coefficients to nearby calibration groups. A group takes them only if at
+    least 3 of its own lines agree with them (mean misfit / error <= max_sig_err); otherwise it keeps its own.
+    :return: ids of the nearby groups that were updated
+    """
     files_to_calibrate = set()
     nearby_groups = set()
     for name, spec in data.items():
@@ -1019,7 +1024,7 @@ def calibrate_nearby_runs(data, expected_peaks, db, plot_dir=None, user_verify=F
             plot_dir = join(plot_dir, name)
             if not os.path.exists(plot_dir):
                 os.mkdir(plot_dir)
-        cal, _ = spec_fitter.retrieve_calibration(user_verify, tolerate_fails, plot_dir, plot_fit)
+        cal, _ = spec_fitter.retrieve_calibration(user_verify, tolerate_fails, plot_dir, plot_fit, max_sig_err)
         if cal:
             db.insert_calibration(cal[0], cal[1], spec.fname)
             # retrieve nearby runs, update those calibrations
@@ -1033,7 +1038,22 @@ def calibrate_nearby_runs(data, expected_peaks, db, plot_dir=None, user_verify=F
                         cal_this = False
                         break
                 if cal_this:
+                    try:
+                        paths = db.retrieve_file_paths_from_calibration_group_id(group_id)
+                        if len(paths) < len(file_names):
+                            raise OSError("no path for {0} of {1} files".format(len(file_names) - len(paths), len(file_names)))
+                        group = {group_id: [retrieve_data(f, db) for f in paths]}
+                        combine_runs(group)
+                        misfit = SpectrumFitter(expected_peaks).calibration_misfit(group[group_id], *cal)
+                        problem = "fewer than 3 usable lines" if misfit is None else None if misfit <= max_sig_err \
+                            else "mean misfit / error is {:.2f}".format(misfit)
+                    except OSError as e:
+                        problem = e
+                    if problem:
+                        print("calibration group {0} keeps its coefficients: {1}".format(group_id, problem))
+                        continue
                     db.update_calibration(group_id, cal[0], cal[1], True)
+                    db.commit()
                     nearby_groups.add(group_id)
     return nearby_groups
 

@@ -51,6 +51,13 @@ Calibration helpers can also write fitted coefficients back to the selected
 database. Preserve the released database and use a working copy for these
 operations.
 
+The line fit is weighted by the fitted centroid errors alone and refused when the
+mean misfit exceeds them (`max_sig_err`, default 1). Choose lines above channel
+1,550: lower lines sit on the known nonlinearity. Strong lines can also fail,
+because their errors are smaller than the 0.13 keV scatter about a straight line.
+`calibrate_nearby_runs` updates a nearby group only if at least three of the
+group's own lines pass the same test, and prints every group it leaves unchanged.
+
 ## Coordinate conventions
 
 Cart and detector orientation use the two-dimensional room coordinates `x` and

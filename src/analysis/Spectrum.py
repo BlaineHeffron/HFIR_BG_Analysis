@@ -11,7 +11,7 @@ from scipy.special import erfc
 from scipy.optimize import curve_fit
 import matplotlib.pyplot as plt
 
-from src.utilities.FitUtils import linfit_to_calibration, linfit
+from src.utilities.FitUtils import ave_sig_error, linfit_to_calibration, linfit
 from src.utilities.PlotUtils import ScatterLinePlot
 from src.utilities.NumbaFunctions import average_median, integrate_lininterp_range
 
@@ -104,7 +104,7 @@ class SpectrumData:
         over = self.hist[-1]
         self.hist = np.zeros((new_hist.shape[0] + 2,), dtype=np.float32)
         self.hist[0] = under
-        self.hist[1] = over
+        self.hist[-1] = over
         self.hist[1:-1] = new_hist
         old_edges = copy(self.bin_edges)
         self.bin_edges = np.zeros((self.hist.shape[0] - 1,))
@@ -286,7 +286,7 @@ def numba_fill_bins(hist, old_bin_value, i, j, nbins, bin_edges, up, A1):
         hist[j + k] += old_bin_value * (up - bin_edges[-1]) / A1
     else:
         # get rest of the value in the last bin
-        hist[j + k] += old_bin_value * (bin_edges[j + k] - up) / A1
+        hist[j + k] += old_bin_value * (up - bin_edges[j + k - 1]) / A1
 
 
 @nb.jit(nopython=True)
@@ -998,8 +998,7 @@ class SpectrumFitter:
     def plot_fits(self, user_prompt=False, write_to_dir=None):
         accept = [True] * len(self.expected_peaks)
         if not user_prompt and write_to_dir is None:
-            print("nothing to do")
-            return
+            return accept
         i = 0
         for peak_x, fit in self.fit_values.items():
             figname = None
@@ -1041,6 +1040,37 @@ class SpectrumFitter:
     def get_index_from_energy(self, e):
         return (e - self.A0) / self.A1
 
+    def measured_lines(self, accept=None):
+        """
+        :param accept: one flag per fit; if None, use lines with a centroid error of at most sigma / 5 (about 5 SD)
+        :return: arrays of line energy [keV], centroid [channel] and centroid error [channel]
+        """
+        lines = []
+        for i, (peaks, fit) in enumerate(self.fit_values.items()):
+            if accept is not None and not accept[i]:
+                continue
+            for k, energy in enumerate(str(peaks).split(',')):
+                centroid, sigma = fit.parameters[5 * k + 2:5 * k + 4]
+                centroid_err = fit.errors[5 * k + 2]
+                if not 0 < centroid_err < np.inf or (accept is None and centroid_err > sigma / 5):
+                    continue
+                lines.append((float(energy), self.get_index_from_energy(centroid), centroid_err / self.A1))
+        return np.array(lines).reshape(-1, 3).T
+
+    def calibration_misfit(self, spec: SpectrumData, A0, A1):
+        """Mean |misfit| / error of the spectrum's own lines under (A0, A1); None with fewer than 3 usable lines."""
+        self.A0, self.A1 = spec.A0, spec.A1
+        self.group_peaks(spec)
+        for peaks in self.peak_groups:
+            try:
+                self.fit_multiple(spec, peaks)
+            except (RuntimeError, ValueError, IndexError) as e:
+                print("no usable fit for {0}: {1}".format(peaks, e))
+        energies, centroids, errors = self.measured_lines()
+        if len(energies) < 3:
+            return None
+        return ave_sig_error(centroids, errors, (energies - A0) / A1)
+
     def retrieve_calibration(self, user_prompt=False, tolerate_fails=False, write_to_dir=None, plot_fit=False,
                              max_sig_err=1.0, allow_undetermined=False):
         accept = self.plot_fits(user_prompt, write_to_dir)
@@ -1061,31 +1091,7 @@ class SpectrumFitter:
         if not use_fits:
             print("not enough fits passed acceptance criteria, calibration failed.")
             return None, None
-        i = 0
-        centroids = []
-        sigmas = []
-        values = []
-        for peak_x, fit in self.fit_values.items():
-            if not isinstance(peak_x, str):
-                if not accept[i]:
-                    i += 1
-                    continue
-                centroids.append(self.get_index_from_energy(fit.centroid))
-                sigmas.append(fit.sigma)
-                values.append(peak_x)
-            else:
-                if not accept[i]:
-                    i += 1
-                    continue
-                peak_x = peak_x.split(',')
-                for p, centroid, sigma in zip(peak_x, fit.centroids, fit.sigmas):
-                    centroids.append(self.get_index_from_energy(centroid))
-                    sigmas.append(sigma)
-                    values.append(float(p))
-            i += 1
-        sigmas = np.array(sigmas)
-        values = np.array(values)
-        centroids = np.array(centroids)
+        values, centroids, errors = self.measured_lines(accept)
         print("peaks at {0}, centroids at {1}".format(values, centroids))
         if len(values) < 3:
             if allow_undetermined:
@@ -1107,13 +1113,13 @@ class SpectrumFitter:
                 fit_name = "spectrum_calibration_fit"
             if write_to_dir is not None:
                 fit_name = join(write_to_dir, fit_name)
-            p, e, _, sig_err = linfit(values, centroids, sigmas, plot=fit_name)
+            p, e, _, sig_err = linfit(values, centroids, errors, plot=fit_name)
             if sig_err > max_sig_err:
                 print("linear fit failed, not able to retrieve calibration")
                 return None, None
             coeff, errs = linfit_to_calibration(p, e)
         else:
-            p, e, _, sig_err = linfit(values, centroids, sigmas)
+            p, e, _, sig_err = linfit(values, centroids, errors)
             if sig_err > max_sig_err:
                 print("linear fit failed, not able to retrieve calibration")
                 return None, None

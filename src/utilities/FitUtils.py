@@ -43,8 +43,8 @@ def linfit_to_calibration(coeff, cov):
     errs = np.sqrt(np.diag(cov))
     A0 = -coeff[1] / coeff[0]
     A1 = 1 / coeff[0]
-    dA0 = abs(A0) * sqrt((errs[1] / coeff[1]) ** 2 + (errs[0] / coeff[0]) ** 2 + 2 * cov[0, 1] / (coeff[0] * coeff[1]))
-    dA1 = abs(errs[1] * A1 ** 2)
+    dA0 = A1 * sqrt(errs[1] ** 2 + (A0 * errs[0]) ** 2 + 2 * A0 * cov[0, 1])
+    dA1 = errs[0] * A1 ** 2
     return (A0, A1), (dA0, dA1)
 
 
