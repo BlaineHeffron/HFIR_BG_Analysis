@@ -1,9 +1,88 @@
 # Local high-energy calibration correction
 
+## v1.2.4: refit of groups 219 and 173
+
+The preferred local database is now `data/HFIRBG_public_data_v1.2.4/HFIRBG.db`.
+It copies v1.2.3 and replaces the linear (A0, A1) of two single-file groups. The v1.2.3
+line table and summary block are carried over as `calibration_lines_v1.2.3.csv` and
+`v1.2.3_high_energy_calibration`; they describe that version only. Counts,
+live times, names, group assignments and every other group are unchanged. v1.2.3 is
+kept and stays usable: pass its path as `db_path` or in `HFIRBG_CALDB`. This is a
+new calculation, not a paper-exact reproduction or a public release. Rebuild:
+
+```sh
+python3 scripts/correct_calibration_219_173.py
+```
+
+| Group | Run name | File | v1.2.3 A0, A1 | v1.2.4 A0, A1 | χ²/dof | Shift at 7631 keV | Shift at 11386.5 keV |
+|---:|---|---:|---|---|---:|---:|---:|
+| 219 | Cycle492_NE_East | 1078 | 0.0000, 0.699042 | 0.1714, 0.699342 | 1.6/6 | +3.44 ± 0.18 | +5.05 ± 0.29 |
+| 173 | TRACK_POS132_58.5 | 831 | −0.9132, 0.700241 | 0.2408, 0.699580 | 2.7/8 | −6.05 ± 0.23 | −9.60 ± 0.36 |
+
+Both carried copied coefficients (see the v1.2.3 list below). v1.2.3 left them because
+too few of its lines were usable. `scripts/fit_calibration_lines.cpp` fits each file's
+own lines with the v1.2.3 peak model, cuts, channel-1,550 limit and 0.13 keV line
+scatter, using Minuit2. It adds the Fe-56 7631 keV single- and double-escape peaks.
+Residuals in keV, with the fit's centroid error:
+
+| Line (keV) | 219, v1.2.3 | 219, v1.2.4 | 173, v1.2.3 | 173, v1.2.4 |
+|---|---:|---:|---:|---:|
+| Eu-152 1112.08 | too weak | | −0.09 ± 0.09 | +0.02 |
+| Co-60 1173.228 | −0.67 ± 0.05 | +0.01 | −0.07 ± 0.02 | −0.03 |
+| Eu-154 1274.43 | too weak | | +0.13 ± 0.06 | +0.08 |
+| Ar-41 1293.64 | −0.79 ± 0.01 | −0.07 | −0.08 ± 0.12 | −0.15 |
+| Co-60 1332.492 | −0.75 ± 0.04 | −0.01 | +0.10 ± 0.02 | 0.00 |
+| Eu-152 1408.013 | too weak | | +0.13 ± 0.05 | −0.05 |
+| K-40 1460.82 | −0.75 ± 0.06 | +0.05 | +0.29 ± 0.05 | +0.06 |
+| Tl-208 2614.511 | −1.11 ± 0.28 | +0.18 | +1.41 ± 0.17 | +0.10 |
+| Fe-56 7631.18 DEP | −2.69 ± 0.46 | +0.31 | too weak | |
+| Fe-56 7631.18 SEP | −3.19 ± 0.21 | +0.04 | +5.25 ± 0.33 | −0.32 |
+| Fe-56 7631.18 | −3.61 ± 0.25 | −0.17 | +6.22 ± 0.26 | +0.16 |
+| H-1 2223.25 (holdout) | −1.19 ± 0.20 | −0.06 | +0.90 ± 0.27 | −0.05 |
+| Eu-152 964.082 (holdout, below channel 1,550) | too weak | | +0.04 ± 0.15 | +0.28 |
+| Eu-152 778.901 (holdout, below channel 1,550) | too weak | | +0.12 ± 0.28 | +0.54 |
+| 511 (holdout, below channel 1,550) | +0.29 ± 0.02 | +0.68 | +0.02 ± 0.02 | +0.69 |
+
+- **The high-energy anchors are one transition, not three.** Fe-56 7631 keV and its
+  escape peaks come from the same gamma ray and share its energy and the 7646 keV
+  doublet model. They test the scale at different channels but are not independent
+  lines. Neither group has a second independent transition above 3 MeV that passes
+  the cuts. The v1.2.3 rule of two anchors above 7 MeV is met only by counting the
+  7120 keV escape peak.
+- **Excluded lines.** A line needs an area of at least 5 times its error. In group
+  219, Al-27 7724 keV has 101 ± 26 counts (3.9). In group 173, the Fe-56 DEP has
+  165 ± 39 counts (4.2), and the Al-27 7724 keV fit has no valid covariance.
+  The first two still point the same way: −2.8 ± 0.5 and +5.3 ± 0.4 keV on v1.2.3.
+- **Precision in group 173.** The errors above are too small at these counts. When
+  groups 207 and 43 are thinned to group 173's Fe-56 SEP counts, the centroid scatter
+  is 1.4–1.5 times the quoted error for the SEP and 1.2 times for the 7631 keV line.
+  Read them as about ±0.5 and ±0.3 keV. The offsets remain more than 10 times larger.
+- **Leaving out one line at a time** predicts that line within 0.35 keV (group 219) and
+  0.49 keV (group 173).
+- **Controls.** The same fit, started from v1.2.2, returns nine of the ten v1.2.3 refits
+  within 0.16 keV at 7631 keV; group 210 was not tested. On v1.2.3 the Fe-56 SEP
+  reads 0.25 keV RMS in 13 other groups and the DEP 0.32 keV RMS in 10.
+- **Limits.** Above 7631 keV the scale is extrapolated. Below channel 1,550 the known
+  nonlinearity remains. The refit makes energies there worse: 511 keV now reads
+  about 0.7 keV high, as in the other refitted groups.
+
+**What needs rebuilding.** Nothing was rerun.
+
+| Product | Change from v1.2.3 | Needed to use v1.2.4 |
+|---|---|---|
+| Unfold input `NE_FACING_EAST.root` (file 1078) | Measured counts: 40–200 keV −0.10 %, 0.2–1 MeV +0.05 %, 1–6 MeV +0.06 %, 6–11.3 MeV +0.16 %, 7.6–7.7 MeV +0.3 % | Rebuild with `scripts/build_unfold_inputs.py --db` |
+| `NE_FACING_EAST` unfolding, every response case | Follows the input; not measured | Rerun `scripts/run_all_unfolds.sh` for this input |
+| "PROSPECT NE East" in plots of a new unfolding (`scripts/plot_unfolding_results.py`) | Follows the unfolding | Replot after the rerun |
+| Plots of TRACK_POS132_58.5 (file 831), for example `scripts/orientation_compare.py` | 40–200 keV −0.18 %, 0.2–1 MeV +0.28 %, 1–6 MeV +0.05 %, 6–11.3 MeV −0.30 %, 7.6–7.7 MeV −0.8 %; high-energy peaks move down 5–10 keV | Replot |
+| The other seven unfold inputs, the published unfolded-flux CSVs and products bound to v1.1.0 | None | None |
+
+**Not changed: groups 1 and 215.** Tl-208 2614.511 keV reads +0.81 ± 0.02 and
++0.96 ± 0.07 keV, but neither group has a usable line above 2.7 MeV. A refit is a
+separate decision.
+
 ## v1.2.3: per-group linear refit of ten misplaced calibration groups
 
-The preferred local database is now `data/HFIRBG_public_data_v1.2.3/HFIRBG.db`.
-It copies v1.2.2 and replaces the linear (A0, A1) of ten calibration groups
+The local database `data/HFIRBG_public_data_v1.2.3/HFIRBG.db` copies v1.2.2 and replaces the linear (A0, A1) of ten calibration groups
 (392 files) whose database calibration places the 6.8–9.7 MeV lines 2.7–10.8 keV
 high (group 242: 3.9–4.8 keV low) and the 11386.5 keV Ni-59(n,γ) line 5–14 keV
 high where it is measurable. Counts, live times, start
@@ -120,7 +199,8 @@ high-range groups. In the flagged groups this is a change: v1.2.2 had followed t
 bend there (RMS 0.28 keV against 0.73 keV now).
 
 **Uncorrected groups that share a corrected group's v1.2.2 coefficients.** Each
-was copied from another run and has too few lines to refit. They keep v1.2.2:
+was copied from another run and has too few lines to refit. They keep v1.2.2
+(v1.2.4 later refits groups 173 and 219):
 - groups 1 and 215 (PostCycle490C MIF sequence and nominal; 34 files, 307 h),
   which share set 8/169/291/326;
 - 8 groups (PreCycle491 MIF 15-minute sequence and Cycle 491 power steps;
