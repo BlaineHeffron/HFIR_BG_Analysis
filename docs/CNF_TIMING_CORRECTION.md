@@ -83,7 +83,7 @@ and the rename evidence alongside timing corrections.
 
 The local `data/HFIRBG_public_data_v1.2.0/HFIRBG.db` corrects 45 live times and
 108 start times identified by a survey of 1,809 Canberra CNFs (1,802 database
-matches). The browser and `setup_analysis.sh` now prefer v1.2.3, then v1.2.2, v1.2.1, v1.2.0, and the published v1.1.0 fallback. It is not a public release; v1.1.0 is unchanged.
+matches). The browser and `setup_analysis.sh` now prefer v1.2.4, then v1.2.3, v1.2.2, v1.2.1, v1.2.0, and the published v1.1.0 fallback. It is not a public release; v1.1.0 is unchanged.
 
 Select a database explicitly with the existing browser interface:
 
