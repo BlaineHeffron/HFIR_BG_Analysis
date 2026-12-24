@@ -66,15 +66,75 @@ Residuals in keV, with the fit's centroid error:
   nonlinearity remains. The refit makes energies there worse: 511 keV now reads
   about 0.7 keV high, as in the other refitted groups.
 
-**What needs rebuilding.** Nothing was rerun.
+**Rebuilt with v1.2.4.** The `NE_FACING_EAST` unfold input (file 1078), its isotropic and front
+unfoldings and their plots, and the plots of TRACK_POS132_58.5 (file 831). Earlier products are kept.
 
-| Product | Change from v1.2.3 | Needed to use v1.2.4 |
-|---|---|---|
-| Unfold input `NE_FACING_EAST.root` (file 1078) | Measured counts: 40–200 keV −0.10 %, 0.2–1 MeV +0.05 %, 1–6 MeV +0.06 %, 6–11.3 MeV +0.16 %, 7.6–7.7 MeV +0.3 % | Rebuild with `scripts/build_unfold_inputs.py --db` |
-| `NE_FACING_EAST` unfolding, every response case | Follows the input; not measured | Rerun `scripts/run_all_unfolds.sh` for this input |
-| "PROSPECT NE East" in plots of a new unfolding (`scripts/plot_unfolding_results.py`) | Follows the unfolding | Replot after the rerun |
-| Plots of TRACK_POS132_58.5 (file 831), for example `scripts/orientation_compare.py` | 40–200 keV −0.18 %, 0.2–1 MeV +0.28 %, 1–6 MeV +0.05 %, 6–11.3 MeV −0.30 %, 7.6–7.7 MeV −0.8 %; high-energy peaks move down 5–10 keV | Replot |
-| The other seven unfold inputs, the published unfolded-flux CSVs and products bound to v1.1.0 | None | None |
+| Product | Local output (not in Git) |
+|---|---|
+| Unfold input | `data/unfold_inputs_v1.2.4/NE_FACING_EAST.root` |
+| Unfoldings | `analysis/unfold/browser_v1.2.4_iso`, `analysis/unfold/browser_v1.2.4_front` |
+| Unfolding plots | `analysis/unfold/runs_v1.2.4` |
+| File 831 plots | `analysis/spectrum_plots/track_compare_v1.2.4*.png` |
+
+The other seven unfold inputs, the published unfolded-flux CSVs and products bound to
+v1.1.0 do not change.
+
+Measured counts of file 831 change from v1.2.3 by −0.18 % (40–200 keV), +0.28 % (0.2–1 MeV),
++0.05 % (1–6 MeV), −0.30 % (6–11.3 MeV) and −0.8 % (7.6–7.7 MeV); its high-energy peaks move
+down 5–10 keV.
+
+Change of `NE_FACING_EAST` from v1.2.2 to v1.2.4 (new/old − 1). File 1078 has the same counts,
+live time and calibration in v1.2.2 and v1.2.3, so this is the group-219 refit alone. Input counts
+split channels at the band edges; unfolded bands sum 1 keV bins by centre.
+
+| Band (keV) | Input counts | Unfolded, isotropic | Unfolded, front |
+|---|---|---|---|
+| 40–200 | −0.10 % | −0.03 % | −0.57 % |
+| 200–1000 | +0.05 % | +11.2 % | +5.2 % |
+| 1000–6000 | +0.06 % | −1.0 % | −0.4 % |
+| 6000–11500 | +0.16 % | −0.5 % | −1.1 % |
+| 7600–7700 | +0.3 % | +7.0 % | +9.5 % |
+
+The strongest unfolded bin between 7600 and 7660 keV moves from 7628 to 7631 keV in both cases
+(Fe-56, 7631.18 keV). Rerunning the v1.2.2 input reproduced both stored v1.2.2 unfoldings
+bin for bin.
+
+**The unfolded spectrum is unstable to sub-channel axis shifts.** The unstable bands are
+40–200 keV, 7600–7700 keV and, in the isotropic case, 200–1000 keV. Do not quote a change in these
+bands between database versions as a flux change. The same holds for the front 500–550 keV
+region, which drives the front 200–1000 keV change below.
+
+Method: the same counts (file 1078) were unfolded again with only A0 shifted from its v1.2.4 value; A1
+and the response were not changed. One channel is 0.70 keV. Every entry is the band's
+percent difference from the unshifted v1.2.4 result. The last column is the v1.2.2 result on that same baseline,
+so its sign is opposite to the table above.
+
+| Case, band (keV) | −0.40 | −0.20 | −0.10 | −0.05 | +0.05 | +0.10 | +0.20 | +0.40 keV | v1.2.2 |
+|---|---|---|---|---|---|---|---|---|---|
+| Isotropic 40–200 | −22.2 | −0.7 | −0.4 | −0.8 | +0.0 | −18.9 | −19.4 | +7.6 | +0.0 |
+| Isotropic 200–1000 | −6.9 | +3.1 | +8.1 | −0.4 | +10.5 | +9.1 | +14.9 | +5.6 | −10.1 |
+| Isotropic 1000–6000 | +0.7 | +0.1 | −0.2 | −0.0 | +0.2 | +0.5 | +0.3 | +0.5 | +1.0 |
+| Isotropic 6000–11500 | +0.4 | −0.4 | −0.4 | +0.1 | −1.1 | −0.9 | −0.9 | −0.5 | +0.5 |
+| Isotropic 7600–7700 | −7.9 | −1.6 | −1.3 | +2.2 | −12.0 | −12.0 | −11.8 | −9.1 | −6.6 |
+| Front 40–200 | −32.8 | −0.5 | −0.4 | −0.9 | +0.7 | −30.7 | −31.1 | +20.3 | +0.6 |
+| Front 200–1000 | −3.4 | +0.1 | +1.4 | +0.1 | −1.3 | −0.2 | +0.7 | −0.8 | −4.9 |
+| Front 500–550 | −41.2 | +7.1 | +4.7 | −1.9 | +5.3 | +15.2 | +10.0 | −6.7 | −39.9 |
+| Front 1000–6000 | +0.2 | −0.1 | −0.2 | −0.1 | +0.2 | +0.3 | +0.4 | +0.2 | +0.4 |
+| Front 6000–11500 | +0.9 | −0.3 | −0.2 | +0.1 | −0.0 | −0.0 | −0.2 | +0.2 | +1.1 |
+| Front 7600–7700 | −11.6 | −0.1 | −1.0 | +0.3 | −13.2 | −13.1 | −13.1 | −10.2 | −8.6 |
+
+- **1–6 and 6–11.5 MeV:** no tested shift moves these bands by more than 1.1 %. That covers A0
+  shifts of up to 0.40 keV for this file only. The refit also changes A1, and its shift reaches 3.4 keV near
+  7600 keV, far outside the tested range.
+- **Front 200–1000 keV:** the band integral goes from 0.04201 to 0.04418 Hz/mm² (+5.2 %). The
+  500–550 keV part goes from 0.00522 to 0.00868 Hz/mm², which is +8.2 % of the old full band; the rest of the band
+  falls by 3.1 % of it. The refit moves the axis at 500–550 keV by +0.39 to +0.41 keV. Shifting A0
+  back by 0.40 keV gives 0.00510 Hz/mm² there, close to v1.2.2. The 500–550 keV change is therefore
+  axis sensitivity. The same shift gives −3.4 % in the full band against −4.9 % for v1.2.2, so the
+  full-band change is only partly reproduced. The +0.40 keV test gave −0.8 % in the full band and
+  −6.7 % at 500–550 keV. The reverse-shift interpretation is retrospective.
+- **Isotropic 200–1000 and both 7600–7700 keV bands:** the shifts show sensitivity of a size
+  comparable to the refit's change. They do not reproduce that change or establish its cause.
 
 **Not changed: groups 1 and 215.** Tl-208 2614.511 keV reads +0.81 ± 0.02 and
 +0.96 ± 0.07 keV, but neither group has a usable line above 2.7 MeV. A refit is a
