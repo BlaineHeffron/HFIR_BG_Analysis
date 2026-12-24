@@ -144,6 +144,10 @@ East 18 iso 40–12000 (a)=−24.7%; MIF off iso 0.2–1 (a)=−4.0%; East 18 is
 (a)=+4.4%. Those belong on the paper old→new list if any total or 40 keV-inclusive
 flux is quoted. They are axis-plus-sink, not a mid-band flux change.
 
+An axis-shift test on file 1078 found the 200–1000 keV isotropic band and the 7600–7700 keV
+bands unstable as well. See the v1.2.4 section of `docs/HIGH_ENERGY_CALIBRATION_CORRECTION.md`
+before comparing unfolded bands between database versions.
+
 Fe-line window 7.6–7.7 MeV, (a) only (axis files):
 
 | location | iso (a) | front (a) |
