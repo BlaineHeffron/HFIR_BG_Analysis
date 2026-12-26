@@ -2,7 +2,8 @@
 
 ## v1.2.4: refit of groups 219 and 173
 
-The preferred local database is now `data/HFIRBG_public_data_v1.2.4/HFIRBG.db`.
+The local database `data/HFIRBG_public_data_v1.2.4/HFIRBG.db` was preferred until v1.2.5, which
+copies it and records one duplicate acquisition ([DUPLICATE_ACQUISITION_CORRECTION.md](DUPLICATE_ACQUISITION_CORRECTION.md)).
 It copies v1.2.3 and replaces the linear (A0, A1) of two single-file groups. The v1.2.3
 line table and summary block are carried over as `calibration_lines_v1.2.3.csv` and
 `v1.2.3_high_energy_calibration`; they describe that version only. Counts,

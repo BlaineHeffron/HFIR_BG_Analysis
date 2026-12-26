@@ -22,9 +22,10 @@ from src.spectrum_names import spectrum_name_candidates
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 # Prefer local timing/name corrections; keep older bundles as fallbacks.
-STANDARD_PUBLIC_BUNDLE = REPOSITORY_ROOT / "data" / "HFIRBG_public_data_v1.2.4"
+STANDARD_PUBLIC_BUNDLE = REPOSITORY_ROOT / "data" / "HFIRBG_public_data_v1.2.5"
 STANDARD_DB_CANDIDATES = (
     STANDARD_PUBLIC_BUNDLE / "HFIRBG.db",
+    REPOSITORY_ROOT / "data" / "HFIRBG_public_data_v1.2.4" / "HFIRBG.db",
     REPOSITORY_ROOT / "data" / "HFIRBG_public_data_v1.2.3" / "HFIRBG.db",
     REPOSITORY_ROOT / "data" / "HFIRBG_public_data_v1.2.2" / "HFIRBG.db",
     REPOSITORY_ROOT / "data" / "HFIRBG_public_data_v1.2.1" / "HFIRBG.db",
@@ -94,6 +95,7 @@ SELECT
     df.start_time AS start_time,
     df.live_time AS live_time,
     df.run_number AS run_number,
+    df.duplicate_of AS duplicate_of_file_id,
     directory.id AS directory_id,
     directory.path AS stored_directory,
     cg.id AS calibration_group_id,
@@ -188,6 +190,21 @@ def _read_only_connection(path: Path) -> sqlite3.Connection:
     return connection
 
 
+def with_duplicate_of(sql: str, connection: sqlite3.Connection) -> str:
+    """Read ``df.duplicate_of`` as NULL in databases older than v1.2.5."""
+
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(datafile)")}
+    return sql if "duplicate_of" in columns else sql.replace("df.duplicate_of", "NULL")
+
+
+def count_once(file_ids: Sequence[int], metadata: pd.DataFrame) -> list[int]:
+    """Drop each file that duplicates another selected file."""
+
+    aliases = metadata.dropna(subset=["duplicate_of_file_id"])
+    original = dict(zip(aliases["file_id"], aliases["duplicate_of_file_id"]))
+    return [file_id for file_id in file_ids if original.get(file_id) not in file_ids]
+
+
 def query_file_metadata(
     db_path: os.PathLike[str] | str | None = None,
     *,
@@ -201,6 +218,8 @@ def query_file_metadata(
     A0/A1 pair a file cannot be exported as a calibrated spectrum. Detector
     configuration is optional because two public source-calibration runs do
     not declare one; their per-file calibration link remains unambiguous.
+    ``duplicate_of_file_id`` is set when a file repeats another acquisition;
+    both rows are returned, so sum exposure only where it is missing.
     """
 
     resolved = _resolve_db_path(db_path)
@@ -219,7 +238,9 @@ def query_file_metadata(
 
     try:
         with _read_only_connection(resolved) as connection:
-            return pd.read_sql_query(_FILE_METADATA_SQL + suffix, connection, params=parameters)
+            sql = with_duplicate_of(_FILE_METADATA_SQL, connection) + suffix
+            metadata = pd.read_sql_query(sql, connection, params=parameters)
+            return metadata.astype({"duplicate_of_file_id": "Int64"})
     except (sqlite3.Error, pd.errors.DatabaseError) as error:
         raise RuntimeError(f"could not query canonical HFIR database: {error}") from error
 

@@ -14,6 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from src.public_data.browser import (  # noqa: E402
+    count_once,
     load_spectrum,
     query_file_metadata,
     rebin_by_factor,
@@ -141,6 +142,7 @@ def export_spectra(
         frame.insert(4, "live_time_s", spectrum.live_time)
         frame.insert(5, "calibration_A0_keV", spectrum.calibration_A0)
         frame.insert(6, "calibration_A1_keV_per_channel", spectrum.calibration_A1)
+        frame.insert(7, "duplicate_of_file_id", spectrum.metadata["duplicate_of_file_id"])
         exported.append(frame)
     return pd.concat(exported, ignore_index=True)
 
@@ -162,7 +164,10 @@ def main(argv: list[str] | None = None) -> int:
         write_csv(metadata.reset_index(drop=True), args.output)
         return 0
 
-    ids = selected_file_ids(metadata, args.file_id, args.run_id)
+    selected = selected_file_ids(metadata, args.file_id, args.run_id)
+    ids = count_once(selected, metadata)
+    for file_id in sorted(set(selected) - set(ids)):
+        print(f"Skipped file {file_id}: same acquisition as another selected file")
     frame = export_spectra(
         ids,
         db_path,

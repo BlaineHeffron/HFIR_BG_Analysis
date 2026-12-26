@@ -171,7 +171,8 @@ class CanonicalDatabaseIntegrationTests(unittest.TestCase):
         self.assertFalse(catalog.empty)
         self.assertTrue(catalog["run_id"].is_unique)
         self.assertEqual(len(catalog), expected_runs)
-        self.assertEqual(int(catalog["file_count"].sum()), expected_files)
+        aliases = catalog["duplicate_of_run_id"].count()  # counted under the original run
+        self.assertEqual(int(catalog["file_count"].sum()), expected_files - aliases)
         self.assertTrue(
             {
                 "start_time",
