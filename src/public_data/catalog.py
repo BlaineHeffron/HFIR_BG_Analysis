@@ -17,6 +17,8 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from .browser import with_duplicate_of
+
 
 UNKNOWN = "unknown"
 CALENDAR_TIMEZONE = "America/New_York"
@@ -333,18 +335,21 @@ _CATALOG_SQL = """
 WITH file_summary AS (
     SELECT
         rfl.run_id,
-        COUNT(df.id) AS file_count,
-        COUNT(df.live_time) AS files_with_live_time,
+        -- A duplicate acquisition adds no files or live time to the totals.
+        SUM(df.duplicate_of IS NULL) AS file_count,
+        SUM(df.duplicate_of IS NULL AND df.live_time IS NOT NULL) AS files_with_live_time,
         MIN(df.start_time) AS start_time,
         MAX(CASE
             WHEN df.start_time IS NOT NULL AND df.live_time IS NOT NULL
             THEN df.start_time + df.live_time
         END) AS end_time,
-        SUM(df.live_time) AS total_live_time,
+        SUM(CASE WHEN df.duplicate_of IS NULL THEN df.live_time END) AS total_live_time,
+        MAX(original.run_id) AS duplicate_of_run_id,
         MIN(df.run_number) AS first_run_number,
         MAX(df.run_number) AS last_run_number
     FROM run_file_list AS rfl
     JOIN datafile AS df ON df.id = rfl.file_id
+    LEFT JOIN run_file_list AS original ON original.file_id = df.duplicate_of
     GROUP BY rfl.run_id
 )
 SELECT
@@ -361,6 +366,7 @@ SELECT
     COALESCE(fs.total_live_time, 0.0) AS total_live_time,
     fs.first_run_number AS first_run_number,
     fs.last_run_number AS last_run_number,
+    fs.duplicate_of_run_id AS duplicate_of_run_id,
 
     coord.Rx AS coordinate_Rx,
     coord.Rz AS coordinate_Rz,
@@ -416,14 +422,16 @@ def build_run_catalog(
     SQLite is opened with ``mode=ro`` so this function cannot alter the source
     database.  ``start_time`` and ``end_time`` retain the database's Unix-time
     representation; the original run and joined metadata fields are likewise
-    preserved without recoding.
+    preserved without recoding.  A run whose file repeats another acquisition
+    names it in ``duplicate_of_run_id`` and adds nothing to the file and live-time totals.
     """
 
     path = _resolve_db_path(db_path)
     calendar = load_cycle_calendar(cycle_calendar_path)
     uri = f"{path.as_uri()}?mode=ro"
     with sqlite3.connect(uri, uri=True) as connection:
-        catalog = pd.read_sql_query(_CATALOG_SQL, connection)
+        catalog = pd.read_sql_query(with_duplicate_of(_CATALOG_SQL, connection), connection)
+    catalog = catalog.astype({"duplicate_of_run_id": "Int64"})
 
     catalog.insert(
         3,

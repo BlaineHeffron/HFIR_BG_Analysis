@@ -117,6 +117,10 @@ uses local dates in `America/New_York`, labels runs spanning classifications as
 `mixed`, and leaves malformed timestamps or dates outside the source coverage
 as `unknown`. See `reference_data/README.md` for the cited source and limits.
 
+From local v1.2.5, `duplicate_of_run_id` (runs) and `duplicate_of_file_id` (files,
+spectra) mark an acquisition stored twice; see
+[DUPLICATE_ACQUISITION_CORRECTION.md](DUPLICATE_ACQUISITION_CORRECTION.md).
+
 ## Supplemental README and complete paper products
 
 The adapted repository guide is

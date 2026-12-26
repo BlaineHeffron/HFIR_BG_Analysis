@@ -15,8 +15,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.public_data.browser import (  # noqa: E402
-    load_spectrum, query_file_metadata, rebin_by_factor, resolve_browser_paths,
-    spectrum_dataframe,
+    count_once, load_spectrum, query_file_metadata, rebin_by_factor,
+    resolve_browser_paths, spectrum_dataframe,
 )
 from src.public_data.catalog import build_run_catalog, load_cycle_calendar  # noqa: E402
 from webapp.helpers import (  # noqa: E402
@@ -48,6 +48,7 @@ def cached_spectrum(file_id: int, db_path: str, data_root: str | None, factor: i
     frame.insert(4, "live_time_s", spectrum.live_time)
     frame.insert(5, "calibration_A0_keV", spectrum.calibration_A0)
     frame.insert(6, "calibration_A1_keV_per_channel", spectrum.calibration_A1)
+    frame.insert(7, "duplicate_of_file_id", spectrum.metadata["duplicate_of_file_id"])
     return frame
 
 
@@ -236,17 +237,23 @@ with explore:
         st.metric("Spectrum files", int(filtered["file_count"].sum()))
 
     selected_runs = filter_catalog(filtered, coordinate_id=selected_coordinate)
-    run_columns = ["run_id", "run_name", "run_description", "calendar_cycle", "calendar_reactor_state", "shield_name", "file_count", "start_time", "total_live_time", "detector_coordinates_id"]
+    run_columns = ["run_id", "run_name", "run_description", "calendar_cycle", "calendar_reactor_state", "shield_name", "file_count", "start_time", "total_live_time", "duplicate_of_run_id", "detector_coordinates_id"]
     st.subheader("Runs")
     st.dataframe(selected_runs[run_columns], width="stretch", hide_index=True)
     st.download_button("Download filtered run catalog (CSV)", selected_runs.to_csv(index=False), "hfir_filtered_runs.csv", "text/csv")
 
     selected_files = files[files["run_id"].isin(selected_runs["run_id"])].copy()
-    file_columns = ["file_id", "file_name", "run_id", "run_name", "start_time", "live_time", "shield_name", "coordinate_id"]
+    repeated = selected_files["duplicate_of_file_id"].isin(selected_files["file_id"])
+    selected_files["live_time"] = selected_files["live_time"].mask(repeated)
+    file_columns = ["file_id", "file_name", "run_id", "run_name", "start_time", "live_time", "duplicate_of_file_id", "shield_name", "coordinate_id"]
     st.subheader("Spectrum files")
     st.dataframe(selected_files[file_columns], width="stretch", hide_index=True)
-    labels = {int(row.file_id): f"{int(row.file_id)} — {row.run_name} / {row.file_name}" for row in selected_files.itertuples()}
+    labels = {int(row.file_id): f"{int(row.file_id)} — {row.run_name} / {row.file_name}" + ("" if pd.isna(row.duplicate_of_file_id) else f" (same acquisition as file {row.duplicate_of_file_id})") for row in selected_files.itertuples()}
     chosen = st.multiselect("Overlay up to six spectra", list(labels), max_selections=6, format_func=lambda value: labels[value])
+    unique = count_once(chosen, files)
+    if len(unique) < len(chosen):
+        st.info("Two selected files are the same acquisition; it is shown once.")
+        chosen = unique
     if chosen:
         c1, c2, c3, c4 = st.columns(4)
         normalization = c1.selectbox("Normalization", ["counts/s/keV", "counts/s", "counts"])
