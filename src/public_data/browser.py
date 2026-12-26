@@ -200,9 +200,8 @@ def with_duplicate_of(sql: str, connection: sqlite3.Connection) -> str:
 def count_once(file_ids: Sequence[int], metadata: pd.DataFrame) -> list[int]:
     """Drop each file that duplicates another selected file."""
 
-    aliases = metadata.dropna(subset=["duplicate_of_file_id"])
-    original = dict(zip(aliases["file_id"], aliases["duplicate_of_file_id"]))
-    return [file_id for file_id in file_ids if original.get(file_id) not in file_ids]
+    repeated = set(metadata.loc[metadata["duplicate_of_file_id"].isin(file_ids), "file_id"])
+    return [file_id for file_id in file_ids if file_id not in repeated]
 
 
 def query_file_metadata(

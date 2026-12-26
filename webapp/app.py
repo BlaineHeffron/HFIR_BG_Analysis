@@ -243,6 +243,8 @@ with explore:
     st.download_button("Download filtered run catalog (CSV)", selected_runs.to_csv(index=False), "hfir_filtered_runs.csv", "text/csv")
 
     selected_files = files[files["run_id"].isin(selected_runs["run_id"])].copy()
+    repeated = selected_files["duplicate_of_file_id"].isin(selected_files["file_id"])
+    selected_files["live_time"] = selected_files["live_time"].mask(repeated)
     file_columns = ["file_id", "file_name", "run_id", "run_name", "start_time", "live_time", "duplicate_of_file_id", "shield_name", "coordinate_id"]
     st.subheader("Spectrum files")
     st.dataframe(selected_files[file_columns], width="stretch", hide_index=True)

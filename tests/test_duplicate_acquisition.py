@@ -49,6 +49,12 @@ class DuplicateAcquisitionTests(unittest.TestCase):
         self.assertEqual(catalog.duplicate_of_run_id.dropna().to_dict(), {317: 316})
         self.assertEqual(catalog.file_count.to_dict(), {316: 1, 317: 0, 318: 1})
 
+        for args, live in (([], 20), (['--run-id', '316', '--run-id', '317'], 10), (['--run-id', '317'], 10)):
+            export(['--db', str(dest/'HFIRBG.db'), 'files', '--output', str(root/'files.csv'), *args])
+            files = pd.read_csv(root/'files.csv')
+            self.assertEqual(files.live_time.sum(), live)
+            self.assertEqual(files.set_index('file_id').duplicate_of_file_id.dropna().to_dict(), {317: 1269})
+
         for runs, counts, alias in (((316, 317), {1269: 7}, []), ((317,), {317: 7}, [1269])):
             out = root/'spectra.csv'
             export(['--db', str(dest/'HFIRBG.db'), '--data-root', str(dest/'spectra'), 'spectra', '--normalization', 'counts',

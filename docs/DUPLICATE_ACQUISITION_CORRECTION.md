@@ -36,17 +36,20 @@ one marked as an alias.
 | Where | Default |
 |---|---|
 | Run catalog (browser and CSV) | Run 317 has `duplicate_of_run_id` 316 and adds 0 files and 0 s. Its start and end times are kept. Totals fall from 1,802 to 1,801 files and by 86,394.49 s. |
-| File catalog (browser and CSV) | Both rows are listed, each with its own live time. File 317 has `duplicate_of_file_id` 1269. When summing live time, leave out rows where that column is set. |
+| File catalog (browser and CSV) | Both rows are listed, and file 317 has `duplicate_of_file_id` 1269. If 1269 is listed too, the `live_time` of 317 is blank, so the column sums to the run-catalog total. If 317 is listed alone, its live time is shown. |
 | Spectrum export and browser overlay | If both files are selected, only 1269 is kept, with a message. File 317 can still be loaded alone and carries `duplicate_of_file_id`. |
 | Databases before v1.2.5 | The columns exist and are empty, so both files are still counted. |
 
-SQL queries and the legacy `HFIRBG_DB` class do not apply the alias. Code that sums files through
-them must leave out rows where `duplicate_of` is set.
+The database and `load_spectrum` keep the original live time for both files. SQL queries,
+`query_file_metadata` and the legacy `HFIRBG_DB` class still return both files, so code that sums
+through them must leave out rows where `duplicate_of` (`duplicate_of_file_id` in
+`query_file_metadata`) is set.
 
 ## Effect on existing products
 
 **No published product was found that sums both files.** Neither name appears in the paper
-configuration, the unfold inputs or the reports in this repository. Nothing was rerun.
+configuration, the unfold inputs or the reports in this repository. No published
+product was rerun; the PHONON screen values below were recomputed to measure the effect.
 
 | Product | Uses | Effect |
 |---|---|---|
@@ -62,13 +65,13 @@ both names still return one row each.
 ## Open questions
 
 - **Was there a second reactor-off day?** Run 317 is described as the "second reactor off run in
-  this configuration", but no file with different data was found. The acquisition ended on 22 June
-  2021 at about 13:48, and both CNF files were last modified on 23 June at 07:13:30. That leaves
-  time for a second run whose data were not saved under this name, but does not show that one
-  existed. If its file is found, it should replace the contents of run 317 and the alias should be
-  removed.
-- **Which lead configuration was measured?** Both run descriptions give 2 layers of lead bricks and
-  3 lead blankets. The name `HB4_HOT_SPOT_RXOFF` has no lead label, and
-  `scripts/rate_comparison.py` compares it with `HB4_DOWN_OVERNIGHT_1`, whose name has none
-  either. If the descriptions are right, that comparison mixes shielded reactor-off data with
-  unshielded reactor-on data. It was not changed here.
+  this configuration", but no file with different data was found. The files do not settle it: the
+  acquisition ended on 22 June 2021 at 13:48:37 local time, and both CNF files were last modified
+  on 23 June at 07:13:30, under 18 hours later. A modification time does not show when data were
+  taken. If a separate file is found, it should replace the contents of run 317 and the alias
+  should be removed.
+- **Is the shielding matched in `scripts/rate_comparison.py`?** It compares file 317 with the
+  reactor-on file `HB4_DOWN_OVERNIGHT_1` (run 294). Both use configuration 5 with shield
+  `collimator30`. Runs 316 and 317 are described as having 2 layers of lead bricks and 3 lead
+  blankets as well. Run 294 is described only as "Cycle 491 HB4 hot spot downward facing", so
+  whether it had additional shielding is not established. The script was not changed.

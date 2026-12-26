@@ -161,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "files":
         if args.run_id:
             metadata = metadata[metadata["run_id"].isin(args.run_id)]
+        repeated = metadata["duplicate_of_file_id"].isin(metadata["file_id"])
+        metadata = metadata.assign(live_time=metadata["live_time"].mask(repeated))
         write_csv(metadata.reset_index(drop=True), args.output)
         return 0
 
